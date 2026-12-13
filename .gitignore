@@ -1,0 +1,9 @@
+/bin/
+/dist/
+*.out
+.env
+.env.*
+.gnokey/
+*.mnemonic
+node_modules/
+.DS_Store
