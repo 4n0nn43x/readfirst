@@ -361,3 +361,29 @@ func Owed() int64 {
 	})
 	return total
 }
+
+// ReviewSeats returns the addresses drawn for a review, comma separated.
+func ReviewSeats(id uint64) string {
+	v := requests.Get(pad(id))
+	if v == nil || v.(*Request).Round == nil {
+		return ""
+	}
+	return seatList(v.(*Request).Round)
+}
+
+// JurySeats returns the addresses drawn for a challenge jury.
+func JurySeats(id uint64) string {
+	v := challenges.Get(pad(id))
+	if v == nil || v.(*Challenge).Round == nil {
+		return ""
+	}
+	return seatList(v.(*Challenge).Round)
+}
+
+func seatList(r *round) string {
+	out := make([]string, len(r.Seats))
+	for i, s := range r.Seats {
+		out[i] = s.Addr.String()
+	}
+	return strings.Join(out, ",")
+}

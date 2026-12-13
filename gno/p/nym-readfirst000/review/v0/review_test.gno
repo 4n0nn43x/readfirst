@@ -141,7 +141,7 @@ func TestPaths(t *testing.T) {
 	uassert.Equal(t, "nym-alice123", Namespace("gno.land/r/nym-alice123/app/v0"))
 
 	for _, bad := range []string{"", "gno.land/r/", "gno.land/r/alice", "gno.land/x/alice/app", "example.com/r/a/b",
-		"gno.land/r/Alice/app", "gno.land/r/alice//app", "gno.land/r/alice/../app", "gno.land/r/alice/app/"} {
+		"gno.land/r/Alice/app", "gno.land/r/alice//app", "gno.land/r/alice/../app", "gno.land/r/alice/app/", "gno.land/r/alice/app.v2"} {
 		uassert.Error(t, ValidatePkgPath(bad), bad)
 	}
 }

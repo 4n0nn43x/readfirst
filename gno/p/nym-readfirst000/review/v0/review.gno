@@ -263,12 +263,14 @@ func ValidatePkgPath(path string) error {
 		return errors.New("path must name a package under a namespace")
 	}
 	for _, s := range segs {
-		if s == "" || s == "." || s == ".." {
-			return errors.New("empty or relative path segment")
+		if s == "" {
+			return errors.New("empty path segment")
 		}
+		// Same alphabet as the chain's package paths; a dot would also
+		// stop the entry from matching in gnoweb's -trusted-paths.
 		for i := 0; i < len(s); i++ {
 			c := s[i]
-			if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '-' || c == '.') {
+			if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '-') {
 				return errors.New("invalid character in path: " + strconv.Quote(string(c)))
 			}
 		}
