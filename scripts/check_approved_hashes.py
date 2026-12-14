@@ -6,7 +6,7 @@ that names its PackageContentHash. This script reads those messages from the
 public indexer, recomputes each hash from the live files with the readfirst
 CLI, and counts matches.
 
-usage: scripts/check_approved_hashes.py [--sample N] [--bin bin/readfirst]
+usage: scripts/check_approved_hashes.py [--sample N] [--bin bin/readfirst] [pkgpath ...]
 """
 import argparse, json, random, subprocess, urllib.request
 
@@ -37,21 +37,27 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", type=int, default=0, help="check N random packages (0: all)")
     ap.add_argument("--bin", default="bin/readfirst")
+    ap.add_argument("paths", nargs="*", help="check only these package paths")
     a = ap.parse_args()
     signed = signed_hashes()
     paths = sorted(signed)
+    if a.paths:
+        paths = [p for p in a.paths if p in signed]
     if a.sample:
         paths = random.sample(paths, min(a.sample, len(paths)))
     ok, bad = 0, []
     for p in paths:
-        r = subprocess.run([a.bin, "hash", p], capture_output=True, text=True, timeout=600)
+        for _ in range(3):   # a failed RPC fetch is not a mismatch: try again before reporting
+            r = subprocess.run([a.bin, "hash", p], capture_output=True, text=True, timeout=600)
+            if r.returncode == 0:
+                break
         if r.stdout.strip() == signed[p]:
             ok += 1
         else:
-            bad.append((p, r.stdout.strip()[:12] or r.stderr.strip()[-80:]))
+            bad.append((p, ("differs: " + r.stdout.strip()[:12]) if r.returncode == 0 else ("fetch failed: " + r.stderr.strip()[-80:])))
     print(f"{ok} of {len(paths)} packages: readfirst hash == approver-signed pkg_hash")
     for p, why in bad:
-        print("  differs:", p, why)
+        print(" ", p, why)
     raise SystemExit(1 if bad else 0)
 
 

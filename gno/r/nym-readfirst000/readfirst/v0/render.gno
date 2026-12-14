@@ -59,11 +59,11 @@ func durStr(d time.Duration) string {
 	case d == 0:
 		return "no delay"
 	case d%(24*time.Hour) == 0:
-		return strconv.Itoa(int(d/(24*time.Hour))) + " days"
+		return plural(int(d/(24*time.Hour)), "day", "days")
 	case d%time.Hour == 0:
-		return strconv.Itoa(int(d/time.Hour)) + " hours"
+		return plural(int(d/time.Hour), "hour", "hours")
 	default:
-		return strconv.Itoa(int(d/time.Minute)) + " minutes"
+		return plural(int(d/time.Minute), "minute", "minutes")
 	}
 }
 

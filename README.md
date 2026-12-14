@@ -1,6 +1,6 @@
 # Readfirst
 
-**On gno.land mainnet, 67% of realm calls (122,966 of 182,687) go to community realms, and gnoweb shows each of them with the same warning: "Community realm. Read the code before you interact or send coins." Readfirst pays staked Gno developers to read that code, and the packages they clear lose the warning.**
+**On gno.land mainnet, 67% of realm calls (123,056 of 183,509) go to community realms, and gnoweb shows each of them with the same warning: "Community realm. Read the code before you interact or send coins." Readfirst pays staked Gno developers to read that code, and the packages they clear lose the warning.**
 
 Readfirst is a review market that runs on gno.land. Anyone can fund a review of a package. Three reviewers drawn at random among staked developers answer a 16-point checklist in commit-reveal. When two of them clear the package on the same code hash, it enters a list in the exact entry format of gnoweb's `-trusted-paths` flag. Anyone can challenge a clearance with a bond. A jury drawn from the other reviewers decides, and reviewers who cleared broken code lose half their stake to the person who caught it.
 
@@ -11,14 +11,14 @@ Readfirst is a review market that runs on gno.land. Anyone can fund a review of 
 
 ## The problem
 
-gnoweb decides which packages are "official" from a hardcoded list of 19 namespaces. Everything else gets the warning, whatever its quality. Measured on 391,427 successful mainnet transactions:
+gnoweb decides which packages are "official" from a hardcoded list of 19 namespaces. Everything else gets the warning, whatever its quality. Measured with `scripts/mainnet_usage.py` on 395,631 successful mainnet transactions (up to block 2,287,483, December 14, 2026):
 
 | | |
 |---|---|
-| Community packages deployed after genesis | 495 of 931 (53%), by 111 deployers |
-| Realm calls that go to community realms | 122,966 of 182,687 (67%) |
-| Users who have called a community realm | 984 of 1,454 (68%) |
-| GNOT sent to community realms | 443,565 |
+| Community packages deployed after genesis | 640 of 1,076 (59%), by 134 deployers |
+| Realm calls that go to community realms | 123,056 of 183,509 (67%) |
+| Users who have called a community realm | 989 of 1,462 (68%) |
+| GNOT sent to community realms | 443,632 |
 
 The warning tells users to read the code. Most users cannot. The authors who wrote careful code have no way to show it, and the ones who did not are flagged the same as everyone else. The gnoweb design note that introduced the notice (ADR pr6191) calls the trusted-path entry format "the interchange format for any future producer of the list". Readfirst is that producer.
 
@@ -49,7 +49,7 @@ The checklist is the review checklist of the gno repository (`docs/resources/gno
 
 ### The code hash is the chain's own hash
 
-Reviewers agree on the exact bytes they read. Readfirst's code hash is `PackageContentHash` from gno.land's VM keeper: the hash a package approver (GPAS) signs in `MsgEnablePackage` before a package goes live. `readfirst hash` computes it from the deployed files with the official implementation, and it reproduces the approver-signed hash for **736 of 736 packages enabled on mainnet** (`scripts/check_approved_hashes.py`).
+Reviewers agree on the exact bytes they read. Readfirst's code hash is `PackageContentHash` from gno.land's VM keeper: the hash a package approver (GPAS) signs in `MsgEnablePackage` before a package goes live. `readfirst hash` computes it from the deployed files with the official implementation, and it reproduces the approver-signed hash for **777 of 777 packages enabled on mainnet** (full run on December 14, 2026) (`scripts/check_approved_hashes.py`).
 
 So a clearance names the same code that GPAS approved, and `readfirst verify <pkgpath>` shows anyone that the live code is the code the reviewers cleared.
 
@@ -96,7 +96,7 @@ cd gno && make install && make -C gno.land install.gnoweb
 
 ### In the browser
 
-Readfirst runs on the Onyx testnet: https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v1. Get test GNOT from https://onyx.testnets.gno.land/faucet. Requesting, funding, drawing, finalizing, challenging, staking and claiming are buttons and forms on the pages, signed with the Adena wallet. Reviewers seal and reveal their verdicts with the CLI below, which keeps their salt on their machine.
+Readfirst runs on the Onyx testnet: https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v1. Get test GNOT from https://onyx.testnets.gno.land/faucet. Review 1 ran there end to end: three test reviewers staked 5 GNOT each, read `gno.land/r/nym-readfirst000/tipjar` and cleared it ([the review](https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v1:request/1), [the trusted list](https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v1:list)), and a gnoweb started with that list shows the realm without its warning. Requesting, funding, drawing, finalizing, challenging, staking and claiming are buttons and forms on the pages, signed with the Adena wallet. Reviewers seal and reveal their verdicts with the CLI below, which keeps their salt on their machine.
 
 - Home: `/r/nym-readfirst000/readfirst/v1`, with a package search box, the cleared packages, open reviews, challenges and reviewers
 - `:list`, the trusted list ready to paste into `-trusted-paths`
@@ -115,15 +115,16 @@ readfirst commit -id 12 -reviewer g1... -pkg gno.land/r/some/realm \
 readfirst reveal -id 12 -reviewer g1... -key mykey -exec
 ```
 
-`commit` saves the salt under `~/.readfirst` so a closed terminal does not cost a missed-seat penalty. `facts` parses the package with `go/parser` and points at the lines to read for each checklist item: crossing functions that read sent coins without `IsUserCall()`, package-level addresses, coin transfers, `Render` without sanitizing, appends to global state, and a parked submission over a live private package. On `bubblerumble6`, the most called community realm on mainnet (31,523 calls), it points at the keeper address, the coin transfers and an unbounded append in `Commit`.
+`commit` saves the salt under `~/.readfirst` so a closed terminal does not cost a missed-seat penalty. `facts` parses the package with `go/parser` and points at the lines to read for each checklist item: crossing functions that read sent coins without `IsUserCall()`, package-level addresses, coin transfers, `Render` without sanitizing, appends to global state, and a parked submission over a live private package. On `bubblerumble6`, the live version of Bubble Rumble, the most called community app on mainnet (83,942 calls across its v4, v5 and v6 realms), it points at the keeper address, the coin transfers and an unbounded append in `Commit`.
 
 ## Verify in 5 minutes
 
 ```sh
-cd gno && gno test ./... && cd ..                     # 20 Gno tests, 119 assertions
+cd gno && gno test ./... && cd ..                     # 20 Gno tests, 122 assertions
 go test ./...                                         # CLI: commit vector, hash, facts, checklist
 demo/demo.sh                                          # full flow on gnodev + gnoweb, ends with PASS
 python3 scripts/check_approved_hashes.py --sample 20  # 20 of 20 hashes match GPAS signatures
+python3 scripts/mainnet_usage.py                       # the mainnet numbers above (a few minutes: every tx from the indexer)
 ```
 
 What the tests cover:
@@ -195,6 +196,7 @@ cmd/readfirst                        reviewer CLI: hash, facts, commit, reveal, 
 demo/                                end-to-end demo on gnodev and gnoweb
 scripts/deploy.sh                    namespace registration and deployment
 scripts/check_approved_hashes.py     readfirst hash vs approver-signed hashes on mainnet
+scripts/mainnet_usage.py             share of mainnet traffic that gets gnoweb's community warning
 ```
 
 ## License
