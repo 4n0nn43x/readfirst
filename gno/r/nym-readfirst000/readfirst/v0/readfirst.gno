@@ -56,9 +56,9 @@ func Network() Params {
 	switch runtime.ChainID() {
 	case "gnoland-1":
 		return Params{
-			MinStake: 500 * gnot, MinFee: 100 * gnot, ChallengeBond: 100 * gnot,
+			MinStake: 50 * gnot, MinFee: 10 * gnot, ChallengeBond: 10 * gnot,
 			Seats: 3, Quorum: 2, MaxActiveSeats: 5,
-			DrawDelay: time.Hour, CommitWindow: 72 * time.Hour, RevealWindow: 24 * time.Hour,
+			DrawDelay: time.Hour, CommitWindow: 24 * time.Hour, RevealWindow: 12 * time.Hour,
 			Liability: 30 * 24 * time.Hour, UnbondPeriod: 37 * 24 * time.Hour,
 			ProtocolBps: 500, JuryFeeBps: 1000, MissBps: 500, SlashBps: 5000,
 		}
