@@ -1,19 +1,23 @@
 #!/usr/bin/env bash
 # Deploys Readfirst under the nym-readfirst000 namespace.
 #
-#   scripts/deploy.sh onyx-1 <gnokey key name>
+#   scripts/deploy.sh onyx-1 <gnokey key name> [realm version, default v0]
 #   scripts/deploy.sh gnoland-1 <gnokey key name>
 #
 # 1. registers the namespace in r/sys/namereg/v0 if it is free (price: 0)
 # 2. submits gno.land/p/nym-readfirst000/review/v0, waits until the package
 #    approver (GPAS) enables it
-# 3. submits gno.land/r/nym-readfirst000/readfirst/v0 and waits the same way
+# 3. submits gno.land/r/nym-readfirst000/readfirst/<version> and waits the
+#    same way. Any version other than v0 is the code of gno/r/.../v0 published
+#    under that path: the realm reads its own path at init.
 #
 # gnokey asks for the key password at each transaction.
 set -euo pipefail
 
 CHAIN="${1:?usage: scripts/deploy.sh <onyx-1|gnoland-1> <key name>}"
-KEY="${2:?usage: scripts/deploy.sh <onyx-1|gnoland-1> <key name>}"
+KEY="${2:?usage: scripts/deploy.sh <onyx-1|gnoland-1> <key name> [version]}"
+VERSION="${3:-v0}"
+[[ "$VERSION" =~ ^v[0-9]+$ ]] || { echo "version must look like v1" >&2; exit 1; }
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 NS="nym-readfirst000"
 case "$CHAIN" in
@@ -40,8 +44,8 @@ elif [ "$owner" != "$ADDR" ]; then
 	exit 1
 fi
 
-deploy() { # path under gno/
-	local pkg="gno.land/$1" status
+deploy() { # package path without gno.land/, then its source directory
+	local pkg="gno.land/$1" dir="$2" status
 	status="$(rf meta "$pkg" | head -1)"
 	if [ "$status" = "live" ]; then
 		echo "$pkg is already live"
@@ -49,7 +53,7 @@ deploy() { # path under gno/
 	fi
 	if [ "$status" != "inert" ]; then
 		echo "submitting $pkg"
-		tx addpkg -pkgpath "$pkg" -pkgdir "$ROOT/gno/$1" -max-deposit 30000000ugnot
+		tx addpkg -pkgpath "$pkg" -pkgdir "$dir" -max-deposit 30000000ugnot
 	fi
 	echo -n "waiting for the package approver"
 	for _ in $(seq 120); do
@@ -63,9 +67,19 @@ deploy() { # path under gno/
 	exit 1
 }
 
-deploy p/nym-readfirst000/review/v0
-deploy r/nym-readfirst000/readfirst/v0
+REALM="r/$NS/readfirst/$VERSION"
+SRC="$ROOT/gno/r/$NS/readfirst/v0"
+if [ "$VERSION" != v0 ]; then
+	STAGE="$(mktemp -d)"
+	trap 'rm -rf "$STAGE"' EXIT
+	cp "$SRC"/*.gno "$SRC"/gnomod.toml "$STAGE"/
+	sed -i "s|^module = .*|module = \"gno.land/$REALM\"|" "$STAGE"/gnomod.toml
+	SRC="$STAGE"
+fi
+
+deploy "p/$NS/review/v0" "$ROOT/gno/p/$NS/review/v0"
+deploy "$REALM" "$SRC"
 
 echo
-echo "Readfirst is live: $WEB/r/$NS/readfirst/v0"
-echo "code hash: $(rf hash "gno.land/r/$NS/readfirst/v0")"
+echo "Readfirst is live: $WEB/$REALM"
+echo "code hash: $(rf hash "gno.land/$REALM")"
