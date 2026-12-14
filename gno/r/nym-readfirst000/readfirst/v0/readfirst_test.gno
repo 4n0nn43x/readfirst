@@ -170,6 +170,12 @@ func TestConcernsArePublishedNotTrusted(cur realm, t *testing.T) {
 	out := Render("request/" + itoa(id))
 	uassert.True(t, strings.Contains(out, "**fail**"), "failed checks are shown")
 	uassert.True(t, strings.Contains(out, "notes from"), "notes are shown")
+	// The package page lists the failed check by name, and the search box
+	// leads to the same page.
+	pathPage := Render("path/" + path)
+	uassert.True(t, strings.Contains(pathPage, "[!WARNING] Concerns"))
+	uassert.True(t, strings.Contains(pathPage, "14. Single-denom balance checks"), "failed check listed")
+	uassert.Equal(t, pathPage, Render("check?pkgpath=gno.land%2Fr%2Fnym-shady123%2Fvault"))
 	// A new request is allowed after concerns.
 	testing.SetRealm(testing.NewUserRealm(user("asker")))
 	pay(600)
@@ -338,6 +344,8 @@ func TestRenderEscapesUserText(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(Render("reviewer/"+user("ada").String()), "@ada"))
 	uassert.True(t, strings.Contains(Render("path/gno.land/r/nym-unknown123/x"), "Not reviewed yet"))
 	uassert.True(t, strings.Contains(Render("nope"), "Not found"))
+	uassert.True(t, strings.Contains(Render("check?pkgpath=not-a-path"), "Not a package path"))
+	uassert.True(t, strings.Contains(Render("request/"+itoa(id)), "func=CancelRequest&id="), "cancel action")
 
 	// Coins sent to a function that takes none are refused.
 	testing.SetRealm(testing.NewUserRealm(user("mallory")))

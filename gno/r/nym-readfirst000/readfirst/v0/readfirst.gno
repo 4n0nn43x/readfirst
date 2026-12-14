@@ -25,10 +25,11 @@ import (
 	"gno.land/p/nym-readfirst000/review/v0"
 )
 
-const (
-	denom     = "ugnot"
-	realmPath = "/r/nym-readfirst000/readfirst/v0"
-)
+const denom = "ugnot"
+
+// realmPath is this realm's path without the domain, set at init so the
+// same code serves any version path.
+var realmPath string
 
 // Params are fixed per network. There is no admin and no setter.
 type Params struct {
@@ -134,6 +135,7 @@ var (
 )
 
 func init(cur realm) {
+	realmPath = strings.TrimPrefix(cur.PkgPath(), "gno.land")
 	treasury = cur.Previous().Address()
 	entropy = mix("readfirst/v0", runtime.ChainID())
 }

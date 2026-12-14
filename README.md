@@ -96,9 +96,9 @@ cd gno && make install && make -C gno.land install.gnoweb
 
 ### In the browser
 
-Readfirst runs on the Onyx testnet: https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v0. Get test GNOT from https://onyx.testnets.gno.land/faucet. Every action is a gnoweb form, so a reviewer needs only a wallet:
+Readfirst runs on the Onyx testnet: https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v0. Get test GNOT from https://onyx.testnets.gno.land/faucet. Requesting, funding, drawing, finalizing, challenging, staking and claiming are buttons and forms on the pages, signed with the Adena wallet. Reviewers seal and reveal their verdicts with the CLI below, which keeps their salt on their machine.
 
-- Home: `/r/nym-readfirst000/readfirst/v0`, with the cleared packages, open reviews, challenges and reviewers
+- Home: `/r/nym-readfirst000/readfirst/v0`, with a package search box, the cleared packages, open reviews, challenges and reviewers
 - `:list`, the trusted list ready to paste into `-trusted-paths`
 - `:how`, the rules, the checklist and every parameter
 - `:path/<pkgpath>`, `:request/<id>`, `:challenge/<id>`, `:reviewer/<address>`
@@ -168,18 +168,19 @@ Gas used on gnodev (`demo/demo.sh` prints it on every run). Mainnet and Onyx pri
 | Gno feature | Where |
 |---|---|
 | Crossing functions with `cur realm`, identity from `cur.Previous().Address()` | 17 entry points, e.g. `gno/r/nym-readfirst000/readfirst/v0/reviews.gno` |
-| Payment guard `cur.Previous().IsUserCall()` + `unsafe.OriginSend()` | `gno/r/nym-readfirst000/readfirst/v0/readfirst.gno:147`, `:162` |
-| Refusing coins on non-payable calls | `gno/r/nym-readfirst000/readfirst/v0/readfirst.gno:161` |
-| Pull payments with `banker.BankerTypeRealmSend` | `gno/r/nym-readfirst000/readfirst/v0/readfirst.gno:195` |
-| `init(cur realm)` sets the protocol account | `gno/r/nym-readfirst000/readfirst/v0/readfirst.gno:136` |
+| Payment guard `cur.Previous().IsUserCall()` + `unsafe.OriginSend()` | `gno/r/nym-readfirst000/readfirst/v0/readfirst.gno:149`, `:152` |
+| Refusing coins on non-payable calls | `gno/r/nym-readfirst000/readfirst/v0/readfirst.gno:163` |
+| Pull payments with `banker.BankerTypeRealmSend` | `gno/r/nym-readfirst000/readfirst/v0/readfirst.gno:197` |
+| `init(cur realm)` sets the protocol account and reads its own path with `cur.PkgPath()` | `gno/r/nym-readfirst000/readfirst/v0/readfirst.gno:137` |
 | Per-network parameters from `runtime.ChainID()` | `gno/r/nym-readfirst000/readfirst/v0/readfirst.gno:56` |
 | Events with `chain.Emit` | 18 events across the realm |
 | `p/nt/avl/v0` for every index | `gno/r/nym-readfirst000/readfirst/v0/readfirst.gno:115` |
-| `p/nt/markdown/sanitize/v0` on every user string | 13 calls in `render.gno` |
-| gnoweb `<gno-columns>`, `<gno-button>`, alerts, `$help` action links | `gno/r/nym-readfirst000/readfirst/v0/render.gno:121`, `:128`, `:319`, `:34` |
-| gnoweb `-trusted-paths` entry format | `gno/p/nym-readfirst000/review/v0/review.gno:284`, `readfirst.gno:322` |
+| `p/nt/markdown/sanitize/v0` on every user string | 9 call sites in `render.gno` |
+| gnoweb forms: `<gno-form path>` search box, `<gno-form exec>` buttons that call the realm from the page | `gno/r/nym-readfirst000/readfirst/v0/render.gno:201`, `:91` |
+| gnoweb `<gno-columns>`, `<gno-button>`, alerts, `$help` transaction links that attach GNOT | `gno/r/nym-readfirst000/readfirst/v0/render.gno:249`, `:100`, `:311`, `:79` |
+| gnoweb `-trusted-paths` entry format | `gno/p/nym-readfirst000/review/v0/review.gno:284`, `readfirst.gno:324` |
 | The gno repo's own review checklist | `gno/p/nym-readfirst000/review/v0/review.gno:68` |
-| `PackageContentHash` from the VM keeper | `cmd/readfirst/chain.go:101` |
+| `PackageContentHash` from the VM keeper | `cmd/readfirst/chain.go:109` |
 | ABCI queries `vm/qfile`, `vm/qeval`, `vm/qpkgmeta_json` | `cmd/readfirst/chain.go:82`, `:132`, `:123` |
 | Namespace registration in `r/sys/namereg/v0` | `scripts/deploy.sh:37` |
 | Test helpers `testing.SetRealm`, `SetOriginSend`, `SkipHeights`, `IssueCoins` | `gno/r/nym-readfirst000/readfirst/v0/readfirst_test.gno` |
