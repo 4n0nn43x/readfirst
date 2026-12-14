@@ -55,6 +55,7 @@ commands:
   facts <pkgpath>     where a reviewer should read first, per checklist item
   commit              seal a verdict (see readfirst commit -h)
   reveal -id N        print the reveal command for a commit saved by this tool
+  meta <pkgpath>      chain status of a package: live, inert (awaiting approval), or none
   status <pkgpath>    status of a path in Readfirst
   verify <pkgpath>    compare the live code hash with the cleared one
   seats <id>          reviewers drawn for a request (j<id>: jurors of a challenge)
@@ -98,7 +99,11 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		fmt.Println(codeHash(files))
+		h, err := codeHash(p, files)
+		if err != nil {
+			return err
+		}
+		fmt.Println(h)
 	case "facts":
 		p, err := pkgArg()
 		if err != nil {
@@ -112,8 +117,31 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		summary = append([]string{"code hash `" + codeHash(files) + "`"}, summary...)
-		printFacts(os.Stdout, p, summary, fs)
+		h, err := codeHash(p, files)
+		if err != nil {
+			return err
+		}
+		head := []string{"code hash `" + h + "` (the chain's package content hash)"}
+		if m, err := fetchMeta(o.remote, p); err == nil {
+			head = append(head, "chain status: "+m.Status)
+			if m.Pending {
+				fs = append([]fact{{1, "chain", "a new submission is parked over this live package: it is private and can be replaced"}}, fs...)
+			}
+		}
+		printFacts(os.Stdout, p, append(head, summary...), fs)
+	case "meta":
+		p, err := pkgArg()
+		if err != nil {
+			return err
+		}
+		m, err := fetchMeta(o.remote, p)
+		if err != nil {
+			return err
+		}
+		fmt.Println(m.Status)
+		if m.Reason != "" {
+			fmt.Println(m.Reason)
+		}
 	case "status":
 		p, err := pkgArg()
 		if err != nil {
@@ -181,7 +209,10 @@ func verify(o options, p string) error {
 	if err != nil {
 		return err
 	}
-	live := codeHash(files)
+	live, err := codeHash(p, files)
+	if err != nil {
+		return err
+	}
 	fmt.Printf("cleared %s\nlive    %s\n", cleared, live)
 	if live != cleared {
 		return errors.New("the live code differs from the cleared code")
@@ -269,7 +300,9 @@ func commit(o options, args []string) error {
 			if err != nil {
 				return err
 			}
-			*code = codeHash(files)
+			if *code, err = codeHash(*pkg, files); err != nil {
+				return err
+			}
 		}
 		if err := checkChecklist(*verdict, *checklist); err != nil {
 			return err
@@ -363,7 +396,7 @@ func gnokeyCall(o options, key, fn string, args ...string) []string {
 	for _, a := range args {
 		cmd = append(cmd, "-args", a)
 	}
-	cmd = append(cmd, "-gas-fee", "1000000ugnot", "-gas-wanted", "20000000", "-broadcast", "-chainid", o.chainID, "-remote", o.remote)
+	cmd = append(cmd, "-gas-fee", "50000ugnot", "-gas-wanted", "30000000", "-broadcast", "-chainid", o.chainID, "-remote", o.remote)
 	cmd = append(cmd, strings.Fields(os.Getenv("GNOKEY_ARGS"))...)
 	return append(cmd, key)
 }

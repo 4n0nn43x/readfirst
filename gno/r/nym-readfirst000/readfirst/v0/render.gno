@@ -200,6 +200,8 @@ func requestStage(req *Request) string {
 		return "cancelled"
 	case req.Closed && req.Outcome == review.NoVerdict:
 		return "no decision"
+	case req.Closed && req.Outcome == review.Clear:
+		return "cleared"
 	case req.Closed:
 		return req.Outcome.String()
 	case req.Round == nil:
@@ -272,9 +274,9 @@ func renderHow() string {
 		b.WriteString("| " + strconv.Itoa(i+1) + " | " + c.Title + " | " + c.Source + " |\n")
 	}
 	b.WriteString("\n## The code hash\n\n")
-	b.WriteString("Reviewers agree on the exact code they read. The hash is computed from the package files as served by `vm/qfile`: ")
-	b.WriteString("for each file in name order, the line `<name> <sha256 of its content>`; the code hash is the sha256 of those lines joined by newlines. ")
-	b.WriteString("`readfirst hash <pkgpath>` computes it, and `readfirst verify <pkgpath>` checks a clearance against the chain.\n\n")
+	b.WriteString("Reviewers agree on the exact code they read. The code hash is the chain's own package content hash, ")
+	b.WriteString("`PackageContentHash` in gno.land's VM keeper: the hash a package approver signs in `MsgEnablePackage` before a package goes live. ")
+	b.WriteString("`readfirst hash <pkgpath>` computes it from the deployed files, and `readfirst verify <pkgpath>` checks a clearance against the chain.\n\n")
 	b.WriteString("A non-private package cannot change once deployed, so a clearance holds for as long as the path exists. Check 1 keeps private packages, which can be re-uploaded, out of the list.\n\n")
 
 	b.WriteString("## Parameters\n\n| Parameter | Value |\n|---|---|\n")
@@ -371,13 +373,18 @@ func renderRequest(arg string) string {
 		b.WriteString("\n")
 	}
 	if req.Round != nil {
-		renderSeats(&b, req.Round, true)
+		renderSeats(&b, req.Round, req.ClosedAt, true)
 	}
 	return b.String()
 }
 
-func renderSeats(b *strings.Builder, r *round, checklist bool) {
-	b.WriteString("## Seats\n\nDrawn " + timeStr(r.DrawnAt) + ". Commits close " + timeStr(r.CommitDeadline) + ", reveals close " + timeStr(r.revealDeadline()) + ".\n\n")
+func renderSeats(b *strings.Builder, r *round, closedAt time.Time, checklist bool) {
+	b.WriteString("## Seats\n\nDrawn " + timeStr(r.DrawnAt) + ". ")
+	if closedAt.IsZero() {
+		b.WriteString("Commits close " + timeStr(r.CommitDeadline) + ", reveals close " + timeStr(r.revealDeadline()) + ".\n\n")
+	} else {
+		b.WriteString("Closed " + timeStr(closedAt) + ".\n\n")
+	}
 	b.WriteString("| Seat | Committed | Verdict | Code hash |\n|---|---|---|---|\n")
 	for _, s := range r.Seats {
 		verdict, hash := "sealed", "-"
@@ -479,7 +486,7 @@ func renderChallenge(arg string) string {
 		b.WriteString("\n")
 	}
 	if c.Round != nil {
-		renderSeats(&b, c.Round, false)
+		renderSeats(&b, c.Round, c.ClosedAt, false)
 	}
 	return b.String()
 }

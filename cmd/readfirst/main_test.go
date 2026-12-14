@@ -14,12 +14,30 @@ func TestReviewCommitMatchesRealm(t *testing.T) {
 	}
 }
 
-func TestCodeHashCoversNamesAndContent(t *testing.T) {
-	a := []pkgFile{{"a.gno", "package a"}, {"gnomod.toml", "module = \"x\""}}
-	b := []pkgFile{{"a.gno", "package a "}, {"gnomod.toml", "module = \"x\""}}
-	c := []pkgFile{{"b.gno", "package a"}, {"gnomod.toml", "module = \"x\""}}
-	if codeHash(a) == codeHash(b) || codeHash(a) == codeHash(c) || len(codeHash(a)) != 64 {
-		t.Fatal("code hash must change with any byte or file name")
+func TestCodeHashIsThePackageContentHash(t *testing.T) {
+	mod := pkgFile{"gnomod.toml", "module = \"gno.land/r/x/a\"\ngno = \"0.9\"\n"}
+	h := func(files ...pkgFile) string {
+		s, err := codeHash("gno.land/r/x/a", files)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	a := h(pkgFile{"a.gno", "package a\n"}, mod)
+	// Pinned from vm.PackageContentHash at gno v1.8.1.
+	if want := "be149011252fa65f1566baf6e884f575225d44a0d1ea6421c543ffd49b114be0"; a != want {
+		t.Fatalf("got %s, want %s", a, want)
+	}
+	// The keeper's [addpkg] stamp does not change it; any source byte does.
+	stamped := pkgFile{"gnomod.toml", mod.Body + "\n[addpkg]\n  creator = \"g1abc\"\n  height = 12\n"}
+	if h(pkgFile{"a.gno", "package a\n"}, stamped) != a {
+		t.Error("the [addpkg] stamp changed the hash")
+	}
+	if h(pkgFile{"a.gno", "package a \n"}, mod) == a || h(pkgFile{"b.gno", "package a\n"}, mod) == a {
+		t.Error("the hash must change with any source byte or file name")
+	}
+	if _, err := codeHash("gno.land/r/x/a", []pkgFile{{"a.gno", "package a"}}); err == nil {
+		t.Error("a package without gnomod.toml has no hash")
 	}
 }
 

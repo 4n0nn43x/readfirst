@@ -12,6 +12,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/gnolang/gno/gno.land/pkg/sdk/vm"
+	"github.com/gnolang/gno/tm2/pkg/std"
 )
 
 var httpClient = &http.Client{Timeout: 30 * time.Second}
@@ -21,9 +24,20 @@ func query(remote, path, data string) (string, error) {
 	q := url.Values{}
 	q.Set("path", strconv.Quote(path))
 	q.Set("data", strconv.Quote(base64.StdEncoding.EncodeToString([]byte(data))))
-	resp, err := httpClient.Get(strings.TrimRight(remote, "/") + "/abci_query?" + q.Encode())
-	if err != nil {
-		return "", err
+	u := strings.TrimRight(remote, "/") + "/abci_query?" + q.Encode()
+	var resp *http.Response
+	for attempt := 0; ; attempt++ {
+		var err error
+		if resp, err = httpClient.Get(u); err != nil {
+			return "", err
+		}
+		if resp.StatusCode != http.StatusTooManyRequests || attempt == 5 {
+			break
+		}
+		// Public RPCs rate-limit per IP: wait as told (or back off), then retry.
+		wait, _ := strconv.Atoi(resp.Header.Get("Retry-After"))
+		resp.Body.Close()
+		time.Sleep(time.Duration(min(max(wait, 2<<attempt), 30)) * time.Second)
 	}
 	defer resp.Body.Close()
 	var out struct {
@@ -82,17 +96,35 @@ func fetchPackage(remote, pkgpath string) ([]pkgFile, error) {
 	return files, nil
 }
 
-// codeHash is the hash reviewers agree on: for each file in name order the
-// line "<name> <sha256 of its content>", then the sha256 of those lines
-// joined by newlines.
-func codeHash(files []pkgFile) string {
-	lines := make([]string, len(files))
-	for i, f := range files {
-		sum := sha256.Sum256([]byte(f.Body))
-		lines[i] = f.Name + " " + hex.EncodeToString(sum[:])
+// codeHash is the hash reviewers agree on: the chain's own package content
+// hash, the one a package approver signs in MsgEnablePackage
+// (gno.land/pkg/sdk/vm.PackageContentHash). gnomod.toml is normalized the
+// way the keeper does it, so the hash of the live files equals the hash of
+// the source that was approved.
+func codeHash(pkgpath string, files []pkgFile) (string, error) {
+	mpkg := &std.MemPackage{Path: pkgpath}
+	for _, f := range files {
+		mpkg.Files = append(mpkg.Files, &std.MemFile{Name: f.Name, Body: f.Body})
 	}
-	sum := sha256.Sum256([]byte(strings.Join(lines, "\n")))
-	return hex.EncodeToString(sum[:])
+	return vm.PackageContentHash(mpkg)
+}
+
+// pkgMeta is what the chain reports about a path (vm/qpkgmeta_json).
+type pkgMeta struct {
+	Status  string `json:"status"`
+	Creator string `json:"creator"`
+	Height  int    `json:"height"`
+	Reason  string `json:"reason"`
+	Pending bool   `json:"pending"`
+}
+
+func fetchMeta(remote, pkgpath string) (pkgMeta, error) {
+	var m pkgMeta
+	out, err := query(remote, "vm/qpkgmeta_json", pkgpath)
+	if err != nil {
+		return m, err
+	}
+	return m, json.Unmarshal([]byte(out), &m)
 }
 
 // eval runs a read-only expression in a realm and returns the raw result.
