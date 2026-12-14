@@ -26,6 +26,9 @@ import (
 
 const defaultRealm = "gno.land/r/nym-readfirst000/readfirst/v0"
 
+// realms holds the realm path per chain when it is not defaultRealm.
+var realms = map[string]string{"onyx-1": "gno.land/r/nym-readfirst000/readfirst/v1"}
+
 // gnowebDefaults is gnoweb's built-in -trusted-paths value
 // (gno.land/pkg/gnoweb/app.go, DefaultTrustedPaths, gno v1.8.1). Passing
 // -trusted-paths replaces it, so list -defaults prepends it.
@@ -66,10 +69,16 @@ func run(args []string) error {
 	var o options
 	fs.StringVar(&o.chainID, "chainid", "gnoland-1", "chain id: gnoland-1, onyx-1 or dev")
 	fs.StringVar(&o.remote, "remote", "", "RPC endpoint (default: the chain's public RPC)")
-	fs.StringVar(&o.realm, "realm", defaultRealm, "Readfirst realm path")
+	fs.StringVar(&o.realm, "realm", "", "Readfirst realm path (default: the chain's deployment)")
 	fs.Usage = func() { fmt.Fprintln(os.Stderr, usage) }
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if o.realm == "" {
+		o.realm = realms[o.chainID]
+	}
+	if o.realm == "" {
+		o.realm = defaultRealm
 	}
 	if o.remote == "" {
 		o.remote = networks[o.chainID]
