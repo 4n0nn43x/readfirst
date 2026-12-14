@@ -4,6 +4,7 @@
 
 Readfirst is a review market that runs on gno.land. Anyone can fund a review of a package. Three reviewers drawn at random among staked developers answer a 16-point checklist in commit-reveal. When two of them clear the package on the same code hash, it enters a list in the exact entry format of gnoweb's `-trusted-paths` flag. Anyone can challenge a clearance with a bond. A jury drawn from the other reviewers decides, and reviewers who cleared broken code lose half their stake to the person who caught it.
 
+- Testnet (Onyx): https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v0
 - Realm: `gno.land/r/nym-readfirst000/readfirst/v0`
 - Package: `gno.land/p/nym-readfirst000/review/v0`
 - CLI: `cmd/readfirst`
@@ -95,7 +96,7 @@ cd gno && make install && make -C gno.land install.gnoweb
 
 ### In the browser
 
-Every action is a gnoweb form, so a reviewer needs only a wallet:
+Readfirst runs on the Onyx testnet: https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v0. Get test GNOT from https://onyx.testnets.gno.land/faucet. Every action is a gnoweb form, so a reviewer needs only a wallet:
 
 - Home: `/r/nym-readfirst000/readfirst/v0`, with the cleared packages, open reviews, challenges and reviewers
 - `:list`, the trusted list ready to paste into `-trusted-paths`
