@@ -4,8 +4,9 @@
 
 Readfirst is a review market that runs on gno.land. Anyone can fund a review of a package. Three reviewers drawn at random among staked developers answer a 16-point checklist in commit-reveal. When two of them clear the package on the same code hash, it enters a list in the exact entry format of gnoweb's `-trusted-paths` flag. Anyone can challenge a clearance with a bond. A jury drawn from the other reviewers decides, and reviewers who cleared broken code lose half their stake to the person who caught it.
 
+- Mainnet: https://gno.land/r/nym-readfirst000/readfirst/v0
 - Testnet (Onyx): https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v1
-- Realm: `gno.land/r/nym-readfirst000/readfirst/v1` on Onyx, `v0` on mainnet
+- Realm: `gno.land/r/nym-readfirst000/readfirst/v0` on mainnet, `gno.land/r/nym-readfirst000/readfirst/v1` on Onyx
 - Package: `gno.land/p/nym-readfirst000/review/v0`
 - CLI: `cmd/readfirst`
 
@@ -96,7 +97,7 @@ cd gno && make install && make -C gno.land install.gnoweb
 
 ### In the browser
 
-Readfirst runs on the Onyx testnet: https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v1. Get test GNOT from https://onyx.testnets.gno.land/faucet. Review 1 ran there end to end: three test reviewers staked 5 GNOT each, read `gno.land/r/nym-readfirst000/tipjar` and cleared it ([the review](https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v1:request/1), [the trusted list](https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v1:list)), and a gnoweb started with that list shows the realm without its warning. Requesting, funding, drawing, finalizing, challenging, staking and claiming are buttons and forms on the pages, signed with the Adena wallet. Reviewers seal and reveal their verdicts with the CLI below, which keeps their salt on their machine.
+Readfirst is deployed on gno.land mainnet at https://gno.land/r/nym-readfirst000/readfirst/v0 and runs on the Onyx testnet at https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v1. Get test GNOT from https://onyx.testnets.gno.land/faucet. Review 1 ran there end to end: three test reviewers staked 5 GNOT each, read `gno.land/r/nym-readfirst000/tipjar` and cleared it ([the review](https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v1:request/1), [the trusted list](https://onyx.testnets.gno.land/r/nym-readfirst000/readfirst/v1:list)), and a gnoweb started with that list shows the realm without its warning. Requesting, funding, drawing, finalizing, challenging, staking and claiming are buttons and forms on the pages, signed with the Adena wallet. Reviewers seal and reveal their verdicts with the CLI below, which keeps their salt on their machine.
 
 - Home: `/r/nym-readfirst000/readfirst/v1`, with a package search box, the cleared packages, open reviews, challenges and reviewers
 - `:list`, the trusted list ready to paste into `-trusted-paths`
